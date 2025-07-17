@@ -171,6 +171,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
           .attr("stroke-width", 2)
           .attr("cursor", "grab")
           .style("visibility", "hidden")
+          .attr("transform", `translate(500, 300)`) // Start at center
           .datum(state);
 
         // Add hover effect to base state
@@ -331,8 +332,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
       // Force position to exact center of 1000x600 viewBox
       const movableState = svg.select(`#movable-${selectedState.id}`)
         .style("visibility", "visible")
-        .attr("transform", `translate(500, 300)`)
-        .attr("transform-origin", "center");
+        .attr("transform", `translate(500, 300) scale(1)`);
     }
   }, [selectedState]);
 
