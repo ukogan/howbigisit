@@ -204,13 +204,15 @@ export default function USMap({ mapInteraction }: USMapProps) {
             const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
             const movableElement = svg.select(`#movable-${state.id}`);
             
-            // Fixed position approach - draggable copy always appears at canvas center
-            // Use viewBox center coordinates (half of 1000x600 viewBox)
-            const viewBoxCenterX = 500;
-            const viewBoxCenterY = 300;
+            // Get current transform to calculate offset from current position
+            const currentTransform = movableElement.attr("transform");
+            const match = currentTransform.match(/translate\(([^,]+),\s*([^)]+)\)/);
+            const currentX = match ? parseFloat(match[1]) : 500;
+            const currentY = match ? parseFloat(match[2]) : 300;
+            
             const offset = {
-              x: viewBoxCenterX - mouseX,
-              y: viewBoxCenterY - mouseY
+              x: currentX - mouseX,
+              y: currentY - mouseY
             };
             
             setDragOffset(offset);
@@ -251,7 +253,13 @@ export default function USMap({ mapInteraction }: USMapProps) {
       if (selectedStateRef.current) {
         const movableElement = svg.select(`#movable-${selectedStateRef.current.id}`);
         const scale = scalingEnabledRef.current ? calculateScale(newY) : 1;
-        movableElement.attr("transform", `translate(${newX}, ${newY}) scale(${scale})`);
+        
+        // Calculate the state's centroid offset to keep it centered properly
+        const stateCentroid = selectedStateRef.current.centroid || [0, 0];
+        const adjustedX = newX - stateCentroid[0];
+        const adjustedY = newY - stateCentroid[1];
+        
+        movableElement.attr("transform", `translate(${adjustedX}, ${adjustedY}) scale(${scale})`);
       }
       updatePositionInfoRef.current(newY);
 
