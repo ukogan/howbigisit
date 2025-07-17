@@ -2,6 +2,7 @@ import { useRef, useEffect, useState } from "react";
 import * as d3 from "d3";
 import { statesDataPromise, StateData } from "@/data/states";
 import { UseMapInteractionReturn } from "@/hooks/useMapInteraction";
+import { calculateScale } from "@/lib/projections";
 
 interface USMapProps {
   mapInteraction: UseMapInteractionReturn;
@@ -31,6 +32,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
   const dragOffsetRef = useRef(dragOffset);
   const moveStateRef = useRef(moveState);
   const updatePositionInfoRef = useRef(updatePositionInfo);
+  const scalingEnabledRef = useRef(scalingEnabled);
   
   // Load states data on mount
   useEffect(() => {
@@ -47,7 +49,8 @@ export default function USMap({ mapInteraction }: USMapProps) {
     dragOffsetRef.current = dragOffset;
     moveStateRef.current = moveState;
     updatePositionInfoRef.current = updatePositionInfo;
-  }, [selectedState, isDragging, dragOffset, moveState, updatePositionInfo]);
+    scalingEnabledRef.current = scalingEnabled;
+  }, [selectedState, isDragging, dragOffset, moveState, updatePositionInfo, scalingEnabled]);
 
   // Initialize SVG and render states
   useEffect(() => {
@@ -127,8 +130,9 @@ export default function USMap({ mapInteraction }: USMapProps) {
         .text(label);
     });
 
-    // States group
-    const statesGroup = svg.append("g").attr("id", "statesGroup");
+    // Create layered groups for proper z-index management
+    const baseStatesGroup = svg.append("g").attr("id", "baseStatesGroup");
+    const selectedStateGroup = svg.append("g").attr("id", "selectedStateGroup");
 
     // D3 geo path generator for rendering geometries
     const path = d3.geoPath();
@@ -136,8 +140,9 @@ export default function USMap({ mapInteraction }: USMapProps) {
     // Render states only if data is loaded
     if (!isLoading && statesData.length > 0) {
       statesData.forEach(state => {
-        const statePath = statesGroup.append("path")
-          .attr("id", state.id)
+        // Create base state (always visible in original position)
+        const baseStatePath = baseStatesGroup.append("path")
+          .attr("id", `base-${state.id}`)
           .attr("d", path(state.geometry))
           .attr("fill", "hsl(215, 13%, 42%)")
           .attr("stroke", "hsl(215, 25%, 27%)")
@@ -146,8 +151,19 @@ export default function USMap({ mapInteraction }: USMapProps) {
           .style("transition", "all 0.2s ease")
           .datum(state);
 
-        // Add hover effect
-        statePath.on("mouseenter", function() {
+        // Create movable state copy (only visible when selected)
+        const movableStatePath = selectedStateGroup.append("path")
+          .attr("id", `movable-${state.id}`)
+          .attr("d", path(state.geometry))
+          .attr("fill", "hsl(207, 90%, 54%)")
+          .attr("stroke", "hsl(207, 90%, 44%)")
+          .attr("stroke-width", 2)
+          .attr("cursor", "grab")
+          .style("visibility", "hidden")
+          .datum(state);
+
+        // Add hover effect to base state
+        baseStatePath.on("mouseenter", function() {
           if (selectedState?.id !== state.id) {
             d3.select(this).attr("stroke-width", 2);
           }
@@ -157,8 +173,8 @@ export default function USMap({ mapInteraction }: USMapProps) {
           }
         });
 
-        // Click handler
-        statePath.on("click", function(event) {
+        // Click handler for base state
+        baseStatePath.on("click", function(event) {
           event.stopPropagation();
           if (isDragging) return;
 
@@ -169,8 +185,8 @@ export default function USMap({ mapInteraction }: USMapProps) {
           }
         });
 
-        // Drag handlers
-        statePath.on("mousedown", function(event) {
+        // Add drag handlers to movable state
+        movableStatePath.on("mousedown", function(event) {
           if (selectedStateRef.current?.id !== state.id) return;
 
           const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
@@ -223,7 +239,12 @@ export default function USMap({ mapInteraction }: USMapProps) {
       newX = Math.max(padding, Math.min(canvasWidth - padding, newX));
       newY = Math.max(padding, Math.min(canvasHeight - padding, newY));
 
-      moveStateRef.current(selectedStateRef.current, newX, newY);
+      // Move the movable state copy
+      if (selectedStateRef.current) {
+        const movableElement = svg.select(`#movable-${selectedStateRef.current.id}`);
+        const scale = scalingEnabledRef.current ? calculateScale(newY) : 1;
+        movableElement.attr("transform", `translate(${newX}, ${newY}) scale(${scale})`);
+      }
       updatePositionInfoRef.current(newY);
 
       event.preventDefault();
@@ -231,7 +252,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
 
     const handleMouseUp = () => {
       if (isDraggingRef.current && selectedStateRef.current) {
-        svg.select(`#${selectedStateRef.current.id}`).classed("dragging", false);
+        svg.select(`#movable-${selectedStateRef.current.id}`).classed("dragging", false);
         setIsDragging(false);
       }
     };
@@ -280,18 +301,28 @@ export default function USMap({ mapInteraction }: USMapProps) {
 
     const svg = d3.select(svgRef.current);
     
-    // Reset all states
-    svg.selectAll("path")
+    // Reset all base states
+    svg.selectAll("#baseStatesGroup path")
       .attr("fill", "hsl(215, 13%, 42%)")
       .attr("cursor", "pointer")
       .classed("state-selected", false);
 
-    // Highlight selected state
+    // Hide all movable states
+    svg.selectAll("#selectedStateGroup path")
+      .style("visibility", "hidden");
+
+    // Show and position selected state
     if (selectedState) {
-      svg.select(`#${selectedState.id}`)
+      // Highlight base state
+      svg.select(`#base-${selectedState.id}`)
         .attr("fill", "hsl(207, 90%, 54%)")
         .attr("cursor", "grab")
         .classed("state-selected", true);
+
+      // Show movable copy at original position
+      const movableState = svg.select(`#movable-${selectedState.id}`)
+        .style("visibility", "visible")
+        .attr("transform", `translate(${selectedState.originalX}, ${selectedState.originalY})`);
     }
   }, [selectedState]);
 
