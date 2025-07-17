@@ -38,7 +38,12 @@ export default function USMap({ mapInteraction }: USMapProps) {
       .attr("height", "100%")
       .attr("fill", "hsl(248, 50%, 99%)")
       .attr("stroke", "hsl(214, 32%, 91%)")
-      .attr("stroke-width", 1);
+      .attr("stroke-width", 1)
+      .on("click", function() {
+        if (!isDragging) {
+          deselectState();
+        }
+      });
 
     // Grid pattern
     const defs = svg.append("defs");
@@ -58,7 +63,12 @@ export default function USMap({ mapInteraction }: USMapProps) {
     svg.append("rect")
       .attr("width", "100%")
       .attr("height", "100%")
-      .attr("fill", "url(#grid)");
+      .attr("fill", "url(#grid)")
+      .on("click", function() {
+        if (!isDragging) {
+          deselectState();
+        }
+      });
 
     // Latitude reference lines
     const latitudeGroup = svg.append("g")
@@ -134,15 +144,16 @@ export default function USMap({ mapInteraction }: USMapProps) {
         setIsDragging(true);
         d3.select(this).classed("dragging", true);
 
-        const [x, y] = d3.pointer(event);
+        const [x, y] = d3.pointer(event, svgRef.current);
         const bbox = (this as SVGPathElement).getBBox();
         
         setDragOffset({
-          x: x - bbox.x,
-          y: y - bbox.y
+          x: x - bbox.x - bbox.width / 2,
+          y: y - bbox.y - bbox.height / 2
         });
 
         event.preventDefault();
+        event.stopPropagation();
       });
     });
 
@@ -151,8 +162,8 @@ export default function USMap({ mapInteraction }: USMapProps) {
       if (!isDragging || !selectedState) return;
 
       const [x, y] = d3.pointer(event, svgRef.current);
-      const newX = x - dragOffset.x;
-      const newY = y - dragOffset.y;
+      const newX = x + dragOffset.x;
+      const newY = y + dragOffset.y;
 
       moveState(selectedState, newX, newY);
       updatePositionInfo(newY);
@@ -173,15 +184,18 @@ export default function USMap({ mapInteraction }: USMapProps) {
 
     // Touch handlers for mobile
     const handleTouchStart = (event: TouchEvent) => {
+      if (!isDragging || !selectedState) return;
       const touch = event.touches[0];
       const mouseEvent = new MouseEvent("mousedown", {
         clientX: touch.clientX,
         clientY: touch.clientY
       });
-      handleMouseMove(mouseEvent);
+      // Touch start should not trigger mouse move
+      event.preventDefault();
     };
 
     const handleTouchMove = (event: TouchEvent) => {
+      if (!isDragging || !selectedState) return;
       const touch = event.touches[0];
       const mouseEvent = new MouseEvent("mousemove", {
         clientX: touch.clientX,
