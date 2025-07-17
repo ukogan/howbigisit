@@ -151,6 +151,16 @@ export default function USMap({ mapInteraction }: USMapProps) {
           .style("transition", "all 0.2s ease")
           .datum(state);
 
+        // Calculate the actual rendered centroid using D3
+        const bounds = path.bounds(state.geometry);
+        const centroidX = (bounds[0][0] + bounds[1][0]) / 2;
+        const centroidY = (bounds[0][1] + bounds[1][1]) / 2;
+        
+        // Update the state object with correct centroid
+        state.originalX = centroidX;
+        state.originalY = centroidY;
+        state.centroid = [centroidX, centroidY];
+
         // Create movable state copy (only visible when selected)
         const movableStatePath = selectedStateGroup.append("path")
           .attr("id", `movable-${state.id}`)
@@ -193,17 +203,15 @@ export default function USMap({ mapInteraction }: USMapProps) {
             const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
             const movableElement = svg.select(`#movable-${state.id}`);
             
-            // Calculate offset so the state follows the mouse smoothly
-            // Start the movable copy at the current mouse position
+            // Calculate offset from state centroid to mouse position
+            // This maintains the relative position of where the user clicked
             const offset = {
-              x: 0, // No offset - state center follows mouse exactly
-              y: 0
+              x: state.originalX - mouseX,
+              y: state.originalY - mouseY
             };
             
-            // Position the movable copy at the mouse position
-            const scale = scalingEnabledRef.current ? calculateScale(mouseY) : 1;
-            movableElement.attr("transform", `translate(${mouseX}, ${mouseY}) scale(${scale})`);
-            
+            // Don't move the element here - let the mouse move handler do it
+            // This ensures consistent positioning
             setDragOffset(offset);
             setIsDragging(true);
             movableElement.classed("dragging", true);
