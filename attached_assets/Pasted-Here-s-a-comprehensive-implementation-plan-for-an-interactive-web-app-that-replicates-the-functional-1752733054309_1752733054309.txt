@@ -1,0 +1,107 @@
+Here's a comprehensive implementation plan for an interactive web app that replicates the functionality of [thetruesize.com](https://thetruesize.com/) but focused on **U.S. states** rather than countries. The app should allow users to drag, drop, and resize state outlines based on map projection distortion.
+
+---
+
+## 🧱 Core Features
+
+1. **Pan-and-Zoom US Map**: Interactive base map of the contiguous U.S. (plus Alaska and Hawaii).
+2. **State Outlines & Selection**: Users can click a state to select and highlight it.
+3. **Drag & Move States**: Selected states can be dragged across the map.
+4. **Projection-Adjusted Resizing**: When moved, the state’s shape must scale to reflect distortion based on the current map projection and its position.
+5. **Toggle Options**: Possibly add checkboxes to enable/disable resizing effect or lock orientation.
+
+---
+
+## 🧰 Implementation Approach
+
+### 1. **Frontend Framework**
+
+* Use **React** with **TypeScript** for interactivity and maintainability.
+* Optionally use **Vite** or **Next.js** for performance and fast reloads.
+* State management: `useState` / `useReducer` + `useRef` for drag behavior.
+
+### 2. **Map Rendering and Projections**
+
+#### Option A: **D3.js + TopoJSON + Custom Projection Math**
+
+* Use D3's `geoAlbersUsa()` or `geoConicEqualArea()` projection.
+* Load U.S. states as TopoJSON using `topojson-client`.
+* When dragging a state, **recompute its projected coordinates** to match the destination area’s projection distortion.
+* Requires manually recalculating the transformation matrix based on centroid and projection differences.
+
+#### Option B: **Mapbox GL JS + Custom Layers**
+
+* Mapbox gives an interactive map out-of-the-box (zoom, pan).
+* Upload state outlines as GeoJSON and use **custom layers**.
+* On drag, recalculate the state's geometry using **inverse projection** at the current location and apply a transformation matrix.
+* Pros: performance, less custom projection math.
+* Cons: free tier limitations, complexity of transformation.
+
+#### Option C: **Leaflet + D3 Overlay**
+
+* Use Leaflet for map controls and base layer, overlay D3 canvas/SVG for state shapes.
+* Custom projection logic is simpler to implement in D3 than Leaflet's plugin ecosystem.
+
+---
+
+## 📦 Data Sources
+
+### State Boundaries:
+
+* **US Census Bureau TIGER/Line Shapefiles**
+  Source: [https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
+  Use `cb_2022_us_state_20m.json` (simplified for web).
+
+* **Natural Earth** (low-resolution GeoJSON, less accurate but lightweight)
+  [https://www.naturalearthdata.com/downloads/](https://www.naturalearthdata.com/downloads/)
+
+* **TopoJSON version**:
+  Use `us-atlas` NPM package: [https://github.com/topojson/us-atlas](https://github.com/topojson/us-atlas)
+
+  ```bash
+  npm install us-atlas topojson-client
+  ```
+
+### Projections & Calculations:
+
+* **D3-geo projection math**
+  [https://github.com/d3/d3-geo](https://github.com/d3/d3-geo)
+
+* **Reprojecting GeoJSON**: Use [`proj4`](https://github.com/proj4js/proj4js) or D3's `geoTransform` functions.
+
+---
+
+## 🧮 Projection-Aware Scaling
+
+* The key technical challenge is that **equal-area projections** preserve area but distort shape, and **conformal projections** preserve shape but distort area.
+* You'll likely need to:
+
+  * Project the state's geometry into screen space (`d3.geoPath().projection(...)`)
+  * Compute the scale of the state shape at the original location
+  * Reproject the geometry to the new location
+  * Recompute the scale and adjust the transform accordingly
+
+This mimics how [thetruesize.com](https://thetruesize.com/) uses Mercator projection distortion to change perceived area.
+
+---
+
+## 🧪 MVP Milestones
+
+1. Load US map with selectable state outlines.
+2. Enable highlighting and dragging.
+3. Implement projection-aware scaling during drag.
+4. Add toggle for showing/hiding distortion effects.
+5. Optional: Compare multiple states side-by-side.
+
+---
+
+## 🧩 Optional Enhancements
+
+* Comparison mode (compare multiple states at once)
+* Labels and area stats at current map position
+* Screenshot/download state overlay
+* Mobile support
+
+---
+
+Would you like me to scaffold out a basic working React app with D3, Leaflet, or Mapbox to get you started?
