@@ -22,6 +22,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
     setDragOffset
   } = mapInteraction;
 
+  // Initialize SVG only once
   useEffect(() => {
     if (!svgRef.current) return;
 
@@ -150,7 +151,6 @@ export default function USMap({ mapInteraction }: USMapProps) {
         };
         
         setDragOffset(offset);
-
         setIsDragging(true);
         d3.select(this).classed("dragging", true);
 
@@ -187,12 +187,6 @@ export default function USMap({ mapInteraction }: USMapProps) {
     // Touch handlers for mobile
     const handleTouchStart = (event: TouchEvent) => {
       if (!isDragging || !selectedState) return;
-      const touch = event.touches[0];
-      const mouseEvent = new MouseEvent("mousedown", {
-        clientX: touch.clientX,
-        clientY: touch.clientY
-      });
-      // Touch start should not trigger mouse move
       event.preventDefault();
     };
 
@@ -222,7 +216,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
       document.removeEventListener("touchmove", handleTouchMove);
       document.removeEventListener("touchend", handleTouchEnd);
     };
-  }, [mapInteraction]);
+  }, []); // Empty dependency array - initialize once
 
   // Update selected state appearance
   useEffect(() => {
