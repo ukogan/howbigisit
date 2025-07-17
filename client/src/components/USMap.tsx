@@ -151,10 +151,11 @@ export default function USMap({ mapInteraction }: USMapProps) {
           .style("transition", "all 0.2s ease")
           .datum(state);
 
-        // Calculate the actual rendered centroid using D3
-        const bounds = path.bounds(state.geometry);
-        const centroidX = (bounds[0][0] + bounds[1][0]) / 2;
-        const centroidY = (bounds[0][1] + bounds[1][1]) / 2;
+        // Get the actual bounding box of the rendered SVG path
+        const pathElement = baseStatePath.node() as SVGPathElement;
+        const bbox = pathElement.getBBox();
+        const centroidX = bbox.x + bbox.width / 2;
+        const centroidY = bbox.y + bbox.height / 2;
         
         // Update the state object with correct centroid
         state.originalX = centroidX;
