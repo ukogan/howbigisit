@@ -161,12 +161,16 @@ export default function USMap({ mapInteraction }: USMapProps) {
 
     // Global mouse handlers
     const handleMouseMove = (event: MouseEvent) => {
-      if (!isDragging || !selectedState) return;
+      if (!isDragging || !selectedState) {
+        console.log('handleMouseMove early return:', { isDragging, selectedState: selectedState?.id });
+        return;
+      }
 
       const [x, y] = d3.pointer(event, svgRef.current);
       const newX = x + dragOffset.x;
       const newY = y + dragOffset.y;
 
+      console.log('handleMouseMove:', { x, y, newX, newY, dragOffset });
       moveState(selectedState, newX, newY);
       updatePositionInfo(newY);
 
