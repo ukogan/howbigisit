@@ -1,6 +1,6 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import * as d3 from "d3";
-import { statesData } from "@/data/states";
+import { statesDataPromise, StateData } from "@/data/states";
 import { UseMapInteractionReturn } from "@/hooks/useMapInteraction";
 
 interface USMapProps {
@@ -9,6 +9,9 @@ interface USMapProps {
 
 export default function USMap({ mapInteraction }: USMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const [statesData, setStatesData] = useState<StateData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
   const {
     selectedState,
     selectState,
@@ -29,6 +32,14 @@ export default function USMap({ mapInteraction }: USMapProps) {
   const moveStateRef = useRef(moveState);
   const updatePositionInfoRef = useRef(updatePositionInfo);
   
+  // Load states data on mount
+  useEffect(() => {
+    statesDataPromise.then(data => {
+      setStatesData(data);
+      setIsLoading(false);
+    });
+  }, []);
+
   // Update refs when state changes
   useEffect(() => {
     selectedStateRef.current = selectedState;
@@ -38,7 +49,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
     updatePositionInfoRef.current = updatePositionInfo;
   }, [selectedState, isDragging, dragOffset, moveState, updatePositionInfo]);
 
-  // Initialize SVG only once
+  // Initialize SVG and render states
   useEffect(() => {
     if (!svgRef.current) return;
 
@@ -119,74 +130,79 @@ export default function USMap({ mapInteraction }: USMapProps) {
     // States group
     const statesGroup = svg.append("g").attr("id", "statesGroup");
 
-    // Render states
-    statesData.forEach(state => {
-      const statePath = statesGroup.append("path")
-        .attr("id", state.id)
-        .attr("d", state.path)
-        .attr("fill", "hsl(215, 13%, 42%)")
-        .attr("stroke", "hsl(215, 25%, 27%)")
-        .attr("stroke-width", 1)
-        .attr("cursor", "pointer")
-        .style("transition", "all 0.2s ease")
-        .datum(state);
+    // D3 geo path generator for rendering geometries
+    const path = d3.geoPath();
 
-      // Add hover effect
-      statePath.on("mouseenter", function() {
-        if (selectedState?.id !== state.id) {
-          d3.select(this).attr("stroke-width", 2);
-        }
-      }).on("mouseleave", function() {
-        if (selectedState?.id !== state.id) {
-          d3.select(this).attr("stroke-width", 1);
-        }
-      });
+    // Render states only if data is loaded
+    if (!isLoading && statesData.length > 0) {
+      statesData.forEach(state => {
+        const statePath = statesGroup.append("path")
+          .attr("id", state.id)
+          .attr("d", path(state.geometry))
+          .attr("fill", "hsl(215, 13%, 42%)")
+          .attr("stroke", "hsl(215, 25%, 27%)")
+          .attr("stroke-width", 1)
+          .attr("cursor", "pointer")
+          .style("transition", "all 0.2s ease")
+          .datum(state);
 
-      // Click handler
-      statePath.on("click", function(event) {
-        event.stopPropagation();
-        if (isDragging) return;
-
-        if (selectedState?.id === state.id) {
-          deselectState();
-        } else {
-          selectState(state);
-        }
-      });
-
-      // Drag handlers
-      statePath.on("mousedown", function(event) {
-        if (selectedStateRef.current?.id !== state.id) return;
-
-        const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
-        const element = d3.select(this);
-        
-        // Get current transform if it exists, otherwise use original position
-        const currentTransform = element.attr("transform");
-        let currentX = state.originalX;
-        let currentY = state.originalY;
-        
-        if (currentTransform) {
-          const match = currentTransform.match(/translate\(([^,]+),([^)]+)\)/);
-          if (match) {
-            currentX = parseFloat(match[1]);
-            currentY = parseFloat(match[2]);
+        // Add hover effect
+        statePath.on("mouseenter", function() {
+          if (selectedState?.id !== state.id) {
+            d3.select(this).attr("stroke-width", 2);
           }
-        }
-        
-        const offset = {
-          x: currentX - mouseX,
-          y: currentY - mouseY
-        };
-        
-        setDragOffset(offset);
-        setIsDragging(true);
-        element.classed("dragging", true);
+        }).on("mouseleave", function() {
+          if (selectedState?.id !== state.id) {
+            d3.select(this).attr("stroke-width", 1);
+          }
+        });
 
-        event.preventDefault();
-        event.stopPropagation();
+        // Click handler
+        statePath.on("click", function(event) {
+          event.stopPropagation();
+          if (isDragging) return;
+
+          if (selectedState?.id === state.id) {
+            deselectState();
+          } else {
+            selectState(state);
+          }
+        });
+
+        // Drag handlers
+        statePath.on("mousedown", function(event) {
+          if (selectedStateRef.current?.id !== state.id) return;
+
+          const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
+          const element = d3.select(this);
+          
+          // Get current transform if it exists, otherwise use original position
+          const currentTransform = element.attr("transform");
+          let currentX = state.originalX;
+          let currentY = state.originalY;
+          
+          if (currentTransform) {
+            const match = currentTransform.match(/translate\(([^,]+),([^)]+)\)/);
+            if (match) {
+              currentX = parseFloat(match[1]);
+              currentY = parseFloat(match[2]);
+            }
+          }
+          
+          const offset = {
+            x: currentX - mouseX,
+            y: currentY - mouseY
+          };
+          
+          setDragOffset(offset);
+          setIsDragging(true);
+          element.classed("dragging", true);
+
+          event.preventDefault();
+          event.stopPropagation();
+        });
       });
-    });
+    }
 
     // Global mouse handlers
     const handleMouseMove = (event: MouseEvent) => {
@@ -256,7 +272,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
       document.removeEventListener("touchmove", handleTouchMove);
       document.removeEventListener("touchend", handleTouchEnd);
     };
-  }, []); // Empty dependency array - initialize once, use refs for current values
+  }, [statesData, isLoading]); // Re-render when states data changes
 
   // Update selected state appearance
   useEffect(() => {
@@ -278,6 +294,14 @@ export default function USMap({ mapInteraction }: USMapProps) {
         .classed("state-selected", true);
     }
   }, [selectedState]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-[600px] border border-slate-100 rounded-lg">
+        <div className="text-slate-600">Loading US states data...</div>
+      </div>
+    );
+  }
 
   return (
     <svg
