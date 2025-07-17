@@ -44,22 +44,13 @@ export function useMapInteraction(): UseMapInteractionReturn {
 
   const moveState = useCallback((state: StateData, x: number, y: number) => {
     const element = d3.select(`#${state.id}`);
-    console.log('moveState called:', { stateId: state.id, x, y, scalingEnabled });
     
     if (scalingEnabled) {
       const scale = calculateScale(y);
-      const transform = `translate(${x}, ${y}) scale(${scale})`;
-      console.log('Setting transform:', transform);
-      element.attr("transform", transform);
+      element.attr("transform", `translate(${x}, ${y}) scale(${scale})`);
     } else {
-      const transform = `translate(${x}, ${y})`;
-      console.log('Setting transform:', transform);
-      element.attr("transform", transform);
+      element.attr("transform", `translate(${x}, ${y})`);
     }
-    
-    // Check if element exists and transform was applied
-    console.log('Element found:', !element.empty());
-    console.log('Transform applied:', element.attr("transform"));
   }, [scalingEnabled]);
 
   const updatePositionInfo = useCallback((y: number) => {

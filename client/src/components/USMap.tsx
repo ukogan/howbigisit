@@ -158,17 +158,30 @@ export default function USMap({ mapInteraction }: USMapProps) {
       statePath.on("mousedown", function(event) {
         if (selectedStateRef.current?.id !== state.id) return;
 
-        const [x, y] = d3.pointer(event, svgRef.current);
-        const bbox = (this as SVGPathElement).getBBox();
+        const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
+        const element = d3.select(this);
+        
+        // Get current transform if it exists, otherwise use original position
+        const currentTransform = element.attr("transform");
+        let currentX = state.originalX;
+        let currentY = state.originalY;
+        
+        if (currentTransform) {
+          const match = currentTransform.match(/translate\(([^,]+),([^)]+)\)/);
+          if (match) {
+            currentX = parseFloat(match[1]);
+            currentY = parseFloat(match[2]);
+          }
+        }
         
         const offset = {
-          x: x - bbox.x - bbox.width / 2,
-          y: y - bbox.y - bbox.height / 2
+          x: currentX - mouseX,
+          y: currentY - mouseY
         };
         
         setDragOffset(offset);
         setIsDragging(true);
-        d3.select(this).classed("dragging", true);
+        element.classed("dragging", true);
 
         event.preventDefault();
         event.stopPropagation();
@@ -178,15 +191,22 @@ export default function USMap({ mapInteraction }: USMapProps) {
     // Global mouse handlers
     const handleMouseMove = (event: MouseEvent) => {
       if (!isDraggingRef.current || !selectedStateRef.current) {
-        console.log('handleMouseMove early return:', { isDragging: isDraggingRef.current, selectedState: selectedStateRef.current?.id });
         return;
       }
 
       const [x, y] = d3.pointer(event, svgRef.current);
-      const newX = x + dragOffsetRef.current.x;
-      const newY = y + dragOffsetRef.current.y;
+      let newX = x + dragOffsetRef.current.x;
+      let newY = y + dragOffsetRef.current.y;
 
-      console.log('handleMouseMove:', { x, y, newX, newY, dragOffset: dragOffsetRef.current });
+      // Canvas boundaries (with padding)
+      const padding = 50;
+      const canvasWidth = 1000;
+      const canvasHeight = 600;
+      
+      // Constrain to canvas boundaries
+      newX = Math.max(padding, Math.min(canvasWidth - padding, newX));
+      newY = Math.max(padding, Math.min(canvasHeight - padding, newY));
+
       moveStateRef.current(selectedStateRef.current, newX, newY);
       updatePositionInfoRef.current(newY);
 

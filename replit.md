@@ -65,10 +65,21 @@ The application follows a full-stack monorepo architecture with a clear separati
 
 1. **User Interaction**: User clicks on a state to select it
 2. **State Selection**: Selected state is highlighted and becomes draggable
-3. **Drag Operation**: As user drags, state position is updated in real-time
+3. **Drag Operation**: As user drags, state position is updated in real-time with boundary constraints
 4. **Scale Calculation**: Based on new latitude position, scaling factor is calculated
-5. **Visual Update**: State is transformed (scaled/positioned) using D3 transformations
+5. **Visual Update**: State is transformed (scaled/positioned) using SVG transform attributes
 6. **Stats Update**: Control panel shows current scaling factor and latitude information
+
+## Recent Changes
+
+**July 17, 2025**: 
+- ✓ Implemented complete drag-and-drop functionality for states
+- ✓ Fixed SVG transform application using proper SVG attributes instead of CSS transforms
+- ✓ Resolved closure issues in event handlers using refs for current state access
+- ✓ Added canvas boundary constraints to prevent states from being dragged off-screen
+- ✓ Fixed drag offset calculation to ensure states start dragging from their current position
+- ✓ Added state deselection functionality (click background or another state)
+- ✓ Maintained smooth scaling based on latitude position during drag operations
 
 ## External Dependencies
 
