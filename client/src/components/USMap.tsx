@@ -185,38 +185,37 @@ export default function USMap({ mapInteraction }: USMapProps) {
           }
         });
 
-        // Add drag handlers to movable state
-        movableStatePath.on("mousedown", function(event) {
-          if (selectedStateRef.current?.id !== state.id) return;
+        // Add drag handlers to both base and movable states
+        const addDragHandlers = (element: any) => {
+          element.on("mousedown", function(event: any) {
+            if (selectedStateRef.current?.id !== state.id) return;
 
-          const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
-          const element = d3.select(this);
-          
-          // Get current transform if it exists, otherwise use original position
-          const currentTransform = element.attr("transform");
-          let currentX = state.originalX;
-          let currentY = state.originalY;
-          
-          if (currentTransform) {
-            const match = currentTransform.match(/translate\(([^,]+),([^)]+)\)/);
-            if (match) {
-              currentX = parseFloat(match[1]);
-              currentY = parseFloat(match[2]);
-            }
-          }
-          
-          const offset = {
-            x: currentX - mouseX,
-            y: currentY - mouseY
-          };
-          
-          setDragOffset(offset);
-          setIsDragging(true);
-          element.classed("dragging", true);
+            const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
+            const movableElement = svg.select(`#movable-${state.id}`);
+            
+            // Calculate offset so the state follows the mouse smoothly
+            // Start the movable copy at the current mouse position
+            const offset = {
+              x: 0, // No offset - state center follows mouse exactly
+              y: 0
+            };
+            
+            // Position the movable copy at the mouse position
+            const scale = scalingEnabledRef.current ? calculateScale(mouseY) : 1;
+            movableElement.attr("transform", `translate(${mouseX}, ${mouseY}) scale(${scale})`);
+            
+            setDragOffset(offset);
+            setIsDragging(true);
+            movableElement.classed("dragging", true);
 
-          event.preventDefault();
-          event.stopPropagation();
-        });
+            event.preventDefault();
+            event.stopPropagation();
+          });
+        };
+
+        // Add drag handlers to both base and movable states
+        addDragHandlers(baseStatePath);
+        addDragHandlers(movableStatePath);
       });
     }
 
