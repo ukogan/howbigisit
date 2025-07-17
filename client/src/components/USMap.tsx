@@ -141,8 +141,6 @@ export default function USMap({ mapInteraction }: USMapProps) {
       statePath.on("mousedown", function(event) {
         if (selectedState?.id !== state.id) return;
 
-        console.log('Mouse down on:', state.id, 'selected:', selectedState?.id);
-
         const [x, y] = d3.pointer(event, svgRef.current);
         const bbox = (this as SVGPathElement).getBBox();
         
@@ -151,7 +149,6 @@ export default function USMap({ mapInteraction }: USMapProps) {
           y: y - bbox.y - bbox.height / 2
         };
         
-        console.log('Setting drag offset:', offset);
         setDragOffset(offset);
 
         setIsDragging(true);
@@ -169,8 +166,6 @@ export default function USMap({ mapInteraction }: USMapProps) {
       const [x, y] = d3.pointer(event, svgRef.current);
       const newX = x + dragOffset.x;
       const newY = y + dragOffset.y;
-
-      console.log('Dragging:', { x, y, newX, newY, dragOffset, selectedState: selectedState.id });
 
       moveState(selectedState, newX, newY);
       updatePositionInfo(newY);

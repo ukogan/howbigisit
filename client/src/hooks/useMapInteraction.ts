@@ -44,16 +44,13 @@ export function useMapInteraction(): UseMapInteractionReturn {
 
   const moveState = useCallback((state: StateData, x: number, y: number) => {
     const element = d3.select(`#${state.id}`);
-    const transform = `translate(${x}, ${y})`;
     
     if (scalingEnabled) {
       const scale = calculateScale(y);
-      element.style("transform", `${transform} scale(${scale})`);
+      element.attr("transform", `translate(${x}, ${y}) scale(${scale})`);
     } else {
-      element.style("transform", transform);
+      element.attr("transform", `translate(${x}, ${y})`);
     }
-    
-    element.style("transform-origin", "center");
   }, [scalingEnabled]);
 
   const updatePositionInfo = useCallback((y: number) => {
@@ -67,7 +64,7 @@ export function useMapInteraction(): UseMapInteractionReturn {
   }, [scalingEnabled]);
 
   const resetAllStates = useCallback(() => {
-    d3.selectAll(".state-path, path").style("transform", "");
+    d3.selectAll("path").attr("transform", "");
     setSelectedState(null);
     setScalingFactor(1.0);
     setLatitude(40);
