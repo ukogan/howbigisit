@@ -205,10 +205,12 @@ export default function USMap({ mapInteraction }: USMapProps) {
             const movableElement = svg.select(`#movable-${state.id}`);
             
             // Fixed position approach - draggable copy always appears at canvas center
-            const canvasCenter = { x: 500, y: 300 };
+            // Use viewBox center coordinates (half of 1000x600 viewBox)
+            const viewBoxCenterX = 500;
+            const viewBoxCenterY = 300;
             const offset = {
-              x: canvasCenter.x - mouseX,
-              y: canvasCenter.y - mouseY
+              x: viewBoxCenterX - mouseX,
+              y: viewBoxCenterY - mouseY
             };
             
             setDragOffset(offset);
@@ -325,10 +327,12 @@ export default function USMap({ mapInteraction }: USMapProps) {
         .attr("cursor", "grab")
         .classed("state-selected", true);
 
-      // Show movable copy at canvas center (500, 300)
+      // Show movable copy at absolute viewBox center
+      // Force position to exact center of 1000x600 viewBox
       const movableState = svg.select(`#movable-${selectedState.id}`)
         .style("visibility", "visible")
-        .attr("transform", `translate(500, 300)`);
+        .attr("transform", `translate(500, 300)`)
+        .attr("transform-origin", "center");
     }
   }, [selectedState]);
 
