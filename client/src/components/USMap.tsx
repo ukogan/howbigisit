@@ -204,10 +204,10 @@ export default function USMap({ mapInteraction }: USMapProps) {
             const [mouseX, mouseY] = d3.pointer(event, svgRef.current);
             const movableElement = svg.select(`#movable-${state.id}`);
             
-            // Simple fixed offset approach - always offset by 20px right and down
+            // Simple fixed offset approach - always offset by 10px right and down
             const offset = {
-              x: 20,
-              y: 20
+              x: 10,
+              y: 10
             };
             
             setDragOffset(offset);
@@ -324,10 +324,10 @@ export default function USMap({ mapInteraction }: USMapProps) {
         .attr("cursor", "grab")
         .classed("state-selected", true);
 
-      // Show movable copy offset by 20px right and down from original position
+      // Show movable copy offset by 10px right and down from original position
       const movableState = svg.select(`#movable-${selectedState.id}`)
         .style("visibility", "visible")
-        .attr("transform", `translate(${selectedState.originalX + 20}, ${selectedState.originalY + 20})`);
+        .attr("transform", `translate(${selectedState.originalX + 10}, ${selectedState.originalY + 10})`);
     }
   }, [selectedState]);
 

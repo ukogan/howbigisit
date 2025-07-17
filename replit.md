@@ -80,6 +80,12 @@ The application follows a full-stack monorepo architecture with a clear separati
 - ✓ Fixed drag offset calculation to ensure states start dragging from their current position
 - ✓ Added state deselection functionality (click background or another state)
 - ✓ Maintained smooth scaling based on latitude position during drag operations
+- ✓ Replaced mock state data with authentic US Census Bureau geographic boundary data
+- ✓ Integrated us-atlas package with official TopoJSON data for all 50 US states
+- ✓ Implemented layered rendering system with base states and movable copies
+- ✓ Fixed z-index issues by creating separate SVG groups for proper layering
+- ✓ Resolved coordinate system mismatch using SVG getBBox() for accurate positioning
+- ✓ Added fixed offset approach for draggable copy positioning (10px offset)
 
 ## External Dependencies
 
