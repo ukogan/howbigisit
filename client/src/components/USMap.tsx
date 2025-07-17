@@ -22,6 +22,22 @@ export default function USMap({ mapInteraction }: USMapProps) {
     setDragOffset
   } = mapInteraction;
 
+  // Use refs to hold current state values for event handlers
+  const selectedStateRef = useRef(selectedState);
+  const isDraggingRef = useRef(isDragging);
+  const dragOffsetRef = useRef(dragOffset);
+  const moveStateRef = useRef(moveState);
+  const updatePositionInfoRef = useRef(updatePositionInfo);
+  
+  // Update refs when state changes
+  useEffect(() => {
+    selectedStateRef.current = selectedState;
+    isDraggingRef.current = isDragging;
+    dragOffsetRef.current = dragOffset;
+    moveStateRef.current = moveState;
+    updatePositionInfoRef.current = updatePositionInfo;
+  }, [selectedState, isDragging, dragOffset, moveState, updatePositionInfo]);
+
   // Initialize SVG only once
   useEffect(() => {
     if (!svgRef.current) return;
@@ -140,7 +156,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
 
       // Drag handlers
       statePath.on("mousedown", function(event) {
-        if (selectedState?.id !== state.id) return;
+        if (selectedStateRef.current?.id !== state.id) return;
 
         const [x, y] = d3.pointer(event, svgRef.current);
         const bbox = (this as SVGPathElement).getBBox();
@@ -161,25 +177,25 @@ export default function USMap({ mapInteraction }: USMapProps) {
 
     // Global mouse handlers
     const handleMouseMove = (event: MouseEvent) => {
-      if (!isDragging || !selectedState) {
-        console.log('handleMouseMove early return:', { isDragging, selectedState: selectedState?.id });
+      if (!isDraggingRef.current || !selectedStateRef.current) {
+        console.log('handleMouseMove early return:', { isDragging: isDraggingRef.current, selectedState: selectedStateRef.current?.id });
         return;
       }
 
       const [x, y] = d3.pointer(event, svgRef.current);
-      const newX = x + dragOffset.x;
-      const newY = y + dragOffset.y;
+      const newX = x + dragOffsetRef.current.x;
+      const newY = y + dragOffsetRef.current.y;
 
-      console.log('handleMouseMove:', { x, y, newX, newY, dragOffset });
-      moveState(selectedState, newX, newY);
-      updatePositionInfo(newY);
+      console.log('handleMouseMove:', { x, y, newX, newY, dragOffset: dragOffsetRef.current });
+      moveStateRef.current(selectedStateRef.current, newX, newY);
+      updatePositionInfoRef.current(newY);
 
       event.preventDefault();
     };
 
     const handleMouseUp = () => {
-      if (isDragging && selectedState) {
-        svg.select(`#${selectedState.id}`).classed("dragging", false);
+      if (isDraggingRef.current && selectedStateRef.current) {
+        svg.select(`#${selectedStateRef.current.id}`).classed("dragging", false);
         setIsDragging(false);
       }
     };
@@ -220,7 +236,7 @@ export default function USMap({ mapInteraction }: USMapProps) {
       document.removeEventListener("touchmove", handleTouchMove);
       document.removeEventListener("touchend", handleTouchEnd);
     };
-  }, []); // Empty dependency array - initialize once
+  }, []); // Empty dependency array - initialize once, use refs for current values
 
   // Update selected state appearance
   useEffect(() => {
